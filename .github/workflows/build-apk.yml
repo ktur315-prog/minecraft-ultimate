@@ -1,0 +1,79 @@
+
+name: Build Minecraft Ultimate APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Download game ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.0.0 \
+            --pattern "MINECRAFT-ULTIMATE-phase1.zip"
+
+      - name: Extract game
+        run: unzip -q MINECRAFT-ULTIMATE-phase1.zip
+
+      - name: Install dependencies
+        working-directory: MINECRAFT-ULTIMATE
+        run: |
+          npm install
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Configure Capacitor
+        working-directory: MINECRAFT-ULTIMATE
+        run: |
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.minecraft.ultimateedition",
+            "appName": "Minecraft Ultimate Edition",
+            "webDir": "dist"
+          }
+          EOF
+
+      - name: Build game
+        working-directory: MINECRAFT-ULTIMATE
+        run: npm run build
+
+      - name: Add Android
+        working-directory: MINECRAFT-ULTIMATE
+        run: npx cap add android
+
+      - name: Sync Android
+        working-directory: MINECRAFT-ULTIMATE
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: MINECRAFT-ULTIMATE/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Minecraft-Ultimate-Edition-APK
+          path: MINECRAFT-ULTIMATE/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
