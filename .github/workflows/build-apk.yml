@@ -31,8 +31,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download v1.0.0 \
-            --pattern "MINECRAFT-ULTIMATE-phase1.zip"
-
+            --pattern "MINECRAFT-ULTIMATE-phase1.zip" \
+            --clobber
       - name: Extract game
         run: unzip -q MINECRAFT-ULTIMATE-phase1.zip
 
